@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<title>Moje denní malá velká vítězství</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #fff7f9;
+  color: #555;
+  max-width: 600px;
+  margin: 20px auto;
+  padding: 15px;
+  text-align: center;
+}
+
+h1 {
+  color: #d88c9a;
+  font-size: 22px;
+  margin-top: 10px;
+}
+
+.top-image {
+  width: 120px;
+  margin-bottom: 10px;
+}
+
+.month-nav {
+  display: flex;
+  justify-content: space-between;
+  margin: 20px 0;
+}
+
+button {
+  background: #ffe3e8;
+  border: none;
+  padding: 8px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.card {
+  background: white;
+  border-radius: 15px;
+  padding: 15px;
+  margin-bottom: 20px;
+  text-align: left;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.day {
+  aspect-ratio: 1;
+  border-radius: 8px;
+  background: #eee;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.done { background: #b8e0c1; }
+.missed { background: #f8c4c4; }
+.empty { background: transparent; cursor: default; }
+
+.weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  font-size: 12px;
+  opacity: 0.6;
+}
+
+.streak {
+  margin-top: 5px;
+  font-size: 13px;
+  color: #e07a5f;
+}
+</style>
+</head>
+
+<body>
+
+<img class="top-image" src="file:///mnt/data/a_simple_cute_cartoon_illustration_on_a_light_crea.png">
+
+<h1>🌸 Moje denní malá velká vítězství</h1>
+
+<div class="month-nav">
+  <button onclick="prevMonth()">←</button>
+  <div id="monthLabel"></div>
+  <button onclick="nextMonth()">→</button>
+</div>
+
+<div id="app"></div>
+
+<script>
+const habits = [
+  { id: "pitny", name: "💧 Pití" },
+  { id: "cviceni", name: "🏃‍♀️ Pohyb" },
+  { id: "cteni", name: "📚 Čtení" },
+  { id: "deti", name: "🧸 Děti" }
+];
+
+let currentMonth = 3;
+const year = new Date().getFullYear();
+
+const monthNames = [
+"Leden","Únor","Březen","Duben","Květen","Červen",
+"Červenec","Srpen","Září","Říjen","Listopad","Prosinec"
+];
+
+function getDaysInMonth(month) {
+  return new Date(year, month + 1, 0).getDate();
+}
+
+function getStartDay(month) {
+  let day = new Date(year, month, 1).getDay();
+  return day === 0 ? 6 : day - 1;
+}
+
+function getKey(habitId, day) {
+  return habitId + "_" + year + "-" + (currentMonth+1) + "-" + day;
+}
+
+function calculateStreak(habitId) {
+  let streak = 0;
+  let d = new Date();
+
+  while (true) {
+    const key = habitId + "_" + d.toISOString().split("T")[0];
+    const val = localStorage.getItem(key);
+
+    if (val === "true") {
+      streak++;
+      d.setDate(d.getDate() - 1);
+    } else {
+      break;
+    }
+  }
+  return streak;
+}
+
+function render() {
+  document.getElementById("monthLabel").innerText =
+    monthNames[currentMonth] + " " + year;
+
+  const app = document.getElementById("app");
+  app.innerHTML = "";
+
+  habits.forEach(habit => {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const days = getDaysInMonth(currentMonth);
+    const start = getStartDay(currentMonth);
+
+    let html = `
+      <div style="font-size:18px">${habit.name}</div>
+      <div class="weekdays">
+        <div>Po</div><div>Út</div><div>St</div>
+        <div>Čt</div><div>Pá</div><div>So</div><div>Ne</div>
+      </div>
+      <div class="grid">
+    `;
+
+    for (let i = 0; i < start; i++) {
+      html += `<div class="day empty"></div>`;
+    }
+
+    let done = 0;
+
+    for (let d = 1; d <= days; d++) {
+      const key = getKey(habit.id, d);
+      let val = localStorage.getItem(key);
+
+      const today = new Date();
+      const date = new Date(year, currentMonth, d);
+
+      if (val === null && date < today) {
+        val = "false";
+        localStorage.setItem(key, "false");
+      }
+
+      let cls = "day";
+      if (val === "true") { cls += " done"; done++; }
+      if (val === "false") cls += " missed";
+
+      html += `<div class="${cls}" onclick="toggle('${habit.id}', ${d})">${d}</div>`;
+    }
+
+    html += `</div>`;
+
+    const percent = Math.round((done / days) * 100);
+    const streak = calculateStreak(habit.id);
+
+    card.innerHTML = html +
+      `<div class="streak">🔥 ${streak} dní v řadě • ${percent}%</div>`;
+
+    app.appendChild(card);
+  });
+}
+
+function toggle(habitId, day) {
+  const key = getKey(habitId, day);
+  const current = localStorage.getItem(key);
+  localStorage.setItem(key, current === "true" ? "false" : "true");
+  render();
+}
+
+function prevMonth() {
+  if (currentMonth > 3) currentMonth--;
+  render();
+}
+
+function nextMonth() {
+  if (currentMonth < 11) currentMonth++;
+  render();
+}
+
+render();
+</script>
+
+</body>
+</html>
